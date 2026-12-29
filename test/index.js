@@ -164,4 +164,42 @@ describe('Parser', function () {
 
     ok('inside partial block' in result);
   });
+
+  describe('comments', function () {
+    it('should not extract comments by default', async () => {
+      const data = await readFixture('comments.hbs');
+
+      const result = Parser().parse(data);
+
+      strictEqual(result['Simple message'].comment, undefined);
+      strictEqual(result['Hello %s'].comment, undefined);
+    });
+
+    it('should extract adjacent comments when addComments is true', async () => {
+      const data = await readFixture('comments.hbs');
+
+      const result = Parser().parse(data, { addComments: true });
+
+      deepStrictEqual(result['Simple message'].comment, ['Simple comment']);
+      deepStrictEqual(result['Block message'].comment, ['Block\ncomment']);
+      deepStrictEqual(result['Multi comment message'].comment, ['First line', 'Second line']);
+      deepStrictEqual(result['Inline message'].comment, ['Inline comment']);
+      deepStrictEqual(result['Wrapped message'].comment, ['Wrapping element comment']);
+      strictEqual(result['Uncommented message'].comment, undefined);
+      deepStrictEqual(result['Hello %s'].comment, ['TRANSLATORS: Keep %s intact']);
+      deepStrictEqual(result['Untagged message'].comment, ['Ignored untagged comment']);
+      deepStrictEqual(result['Inside block message'].comment, ['Inside block comment']);
+      deepStrictEqual(result.Duplicate.comment, ['Duplicate first', 'Duplicate second']);
+    });
+
+    it('should extract only matching comments when addComments is a tag string', async () => {
+      const data = await readFixture('comments.hbs');
+
+      const result = Parser().parse(data, { addComments: 'TRANSLATORS:' });
+
+      deepStrictEqual(result['Hello %s'].comment, ['TRANSLATORS: Keep %s intact']);
+      strictEqual(result['Simple message'].comment, undefined);
+      strictEqual(result['Untagged message'].comment, undefined);
+    });
+  });
 });
