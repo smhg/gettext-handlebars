@@ -87,15 +87,40 @@ Parser.messageToKey = (msgid, msgctxt) =>
  * Given a Handlebars template string returns the list of i18n strings.
  *
  * @param String template The content of a HBS template.
- * @return Object The list of translatable strings, the line(s) on which each appears and an optional plural form.
+ * @param Object [options] Optional parser settings.
+ * @param Boolean|String [options.addComments] Extract preceding Handlebars comments; pass a string to match only comments starting with that tag.
+ * @return Object The list of translatable strings, the line(s) on which each appears, an optional plural form, and optional extracted comments.
  */
-Parser.prototype.parse = function (template) {
+Parser.prototype.parse = function (template, options) {
   const keywordSpec = this.keywordSpec;
   const keywords = Object.keys(keywordSpec);
+  const addComments = options && options.addComments;
   const tree = Handlebars.parse(template);
+  let pendingComments = [];
+  let lastCommentEndLine = null;
 
   const isMsg = function (msgs, statement) {
     switch (statement.type) {
+      case 'CommentStatement':
+        if (addComments) {
+          const trimmed = statement.value.trim();
+          const matches = addComments === true ||
+            (typeof addComments === 'string' && addComments.length > 0 && trimmed.startsWith(addComments));
+
+          if (lastCommentEndLine !== null && statement.loc.start.line > lastCommentEndLine + 1) {
+            pendingComments = [];
+          }
+
+          if (matches && trimmed.length > 0) {
+            pendingComments.push(trimmed);
+            lastCommentEndLine = statement.loc.end.line;
+          } else {
+            pendingComments = [];
+            lastCommentEndLine = null;
+          }
+        }
+
+        break;
       case 'MustacheStatement':
       case 'SubExpression':
         if (keywords.indexOf(statement.path.original) !== -1) {
@@ -150,6 +175,13 @@ Parser.prototype.parse = function (template) {
             }
 
             msgs[key].line.push(statement.loc.start.line);
+
+            if (addComments && pendingComments.length > 0 && lastCommentEndLine !== null && statement.loc.start.line <= lastCommentEndLine + 1) {
+              msgs[key].comment = msgs[key].comment || [];
+              msgs[key].comment.push(...pendingComments);
+              pendingComments = [];
+              lastCommentEndLine = null;
+            }
 
             Object.keys(spec).forEach(prop => {
               const param = params[spec[prop]];

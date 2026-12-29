@@ -1,0 +1,35 @@
+{{! Simple comment }}
+{{_ "Simple message"}}
+
+{{!-- Block
+comment --}}
+{{_ "Block message"}}
+
+{{! First line }}
+{{! Second line }}
+{{_ "Multi comment message"}}
+
+{{! Inline comment }} {{_ "Inline message"}}
+
+{{! Wrapping element comment }}
+<p>{{_ "Wrapped message"}}</p>
+
+{{! Separated comment }}
+
+{{_ "Uncommented message"}}
+
+{{! TRANSLATORS: Keep %s intact }}
+{{_ "Hello %s"}}
+
+{{! Ignored untagged comment }}
+{{_ "Untagged message"}}
+
+{{#if show}}
+  {{! Inside block comment }}
+  {{_ "Inside block message"}}
+{{/if}}
+
+{{! Duplicate first }}
+{{_ "Duplicate"}}
+{{! Duplicate second }}
+{{_ "Duplicate"}}

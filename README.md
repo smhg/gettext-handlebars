@@ -44,8 +44,11 @@ The `keywordSpec` parameter is optional, with the default being:
 Each keyword (key) requires an object with argument positions. The `msgid` position is required. `msgid_plural` and `msgctxt` are optional.
 For example `gettext: {msgid: 0}` indicates that the Handlebars expression looks like `{{gettext "string"}}`.
 
-#### .parse(template)
+#### .parse(template, [options])
 Parses the `template` string for Handlebars expressions using the keywordspec.
+The optional `options` object supports:
+- `addComments`: `boolean | string` (default: `false`). When `true`, extracts adjacent preceding Handlebars comments (`{{! ... }}` and `{{!-- ... --}}`) into each message's `comment` array. When a non-empty string is provided (matching GNU `xgettext --add-comments`), only comments starting with that prefix are extracted.
+
 It returns an object with this structure:
 ```javascript
 {
@@ -57,7 +60,8 @@ It returns an object with this structure:
     plural: 'msgid_plural'
   },
   context\u0004msgid2: {
-    line: [4]
+    line: [4],
+    comment: ['Translator note']
   }
 }
 ```
